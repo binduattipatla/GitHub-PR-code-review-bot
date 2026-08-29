@@ -6,6 +6,10 @@ using ReviewBot.Webhooks;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Local dry run: `dotnet run -- review-diff changes.diff` (no GitHub needed).
+if (args is ["review-diff", var diffPath, ..])
+    return await LocalReview.RunAsync(diffPath, builder.Configuration);
+
 builder.Services.AddOptions<GitHubOptions>()
     .Bind(builder.Configuration.GetSection(GitHubOptions.Section))
     .Validate(o => !string.IsNullOrWhiteSpace(o.WebhookSecret), "GitHub:WebhookSecret is required.")
@@ -47,6 +51,7 @@ app.MapGet("/", () => "Claude review bot is running. POST GitHub webhooks to /ap
 app.MapGet("/healthz", () => Results.Ok(new { status = "ok" }));
 app.MapGitHubWebhook();
 
-app.Run();
+await app.RunAsync();
+return 0;
 
 public partial class Program;
